@@ -2061,6 +2061,13 @@ def run(job: dict, command: list[str], env: dict, label: str = "") -> bool:
     deadline = None
     expired = threading.Event()
     child_env = environment(env)
+    try:
+        prepared = render_backends.prepare(job, command, child_env)
+    except render_backends.BackendUnavailable as error:
+        raise RuntimeError(str(error)) from None
+    command = prepared.command
+    child_env = prepared.env
+    job["backend"] = prepared.backend
     job_key = uuid.uuid4().hex if managed else None
     if job_key:
         child_env["STUDIO_GPU_JOB_KEY"] = job_key
